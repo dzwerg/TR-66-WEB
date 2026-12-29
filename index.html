@@ -2,10 +2,14 @@
 <html lang="de">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TR-66 WEB 1.1.0 · DATENZWERGS EDELSCHROTT</title>
+<title>TR-66 WEB 1.2.0 · DATENZWERGS EDELSCHROTT</title>
 <link rel="stylesheet" href="style.css">
 <main>
 <header><div><strong>DATENZWERGS EDELSCHROTT</strong><h1>TR-66 <em>WEB</em></h1></div><div id="knobs"></div>
+<div class="dice">
+<button id="rollSteps"><i aria-hidden="true">⚄︎</i> RANDOM STEPS</button><button id="undoSteps" aria-label="Undo Random Steps" disabled>UNDO</button>
+<button id="rollSound"><i aria-hidden="true">⚂︎</i> RANDOM SOUND</button><button id="undoSound" aria-label="Undo Random Sound" disabled>UNDO</button>
+</div>
 <div class="transport"><button id="play">▶︎ Start</button><button id="rec">● WAV</button></div></header>
 <section>
 <div class="bar"><b>01　Rhythmus</b><output id="title"></output><button id="variation">Variation A</button><button id="fill">Fill</button></div>
@@ -17,6 +21,7 @@
 <div id="steps"></div>
 </section>
 <footer><select id="saved" aria-label="Eigene Presets"><option value="">Eigene Presets</option></select><button id="save">Speichern</button><button id="load">Import</button><button id="export">Export</button><input id="file" type="file" accept=".json" hidden>
+<div id="exports"><button data-kind="kit">EXPORT KIT</button><button data-kind="loop">EXPORT LOOP</button><button data-kind="stems">EXPORT STEMS</button></div>
 <button id="midi">MIDI</button><button id="learn" disabled>Learn</button><select id="clock" aria-label="Clock"><option>Clock intern</option><option>Clock extern</option></select>
 <div id="ports" hidden><select id="input" aria-label="MIDI In"></select> <select id="output" aria-label="MIDI Out"></select></div>
 <span id="status" role="status"></span></footer>

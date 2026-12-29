@@ -1,5 +1,5 @@
 """Run against localhost or pass a deployed URL. Requires Playwright and Chromium."""
-import sys,wave,shutil
+import sys,wave,shutil,json,io,zipfile
 from playwright.sync_api import sync_playwright
 with sync_playwright() as pw:
  browser=pw.chromium.launch(executable_path=shutil.which('chromium'),args=['--no-sandbox'])
@@ -11,6 +11,45 @@ with sync_playwright() as pw:
   p.wait_for_selector('#steps button')
   p.screenshot(path=f'/tmp/tr{width}.png',full_page=True)
   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  def fetch_file(selector):
+   with p.expect_download() as job:p.click(selector)
+   return job.value.path().read_bytes()
+  def snapshot():
+   return json.loads(fetch_file('#export'))
+  original=snapshot()
+  p.click('#play')
+  p.wait_for_selector('.now')
+  p.tap('#rollSteps')
+  beat=snapshot()
+  assert beat['banks'][0]!=original['banks'][0]
+  assert beat==dict(original,banks=[beat['banks'][0],original['banks'][1]])
+  p.tap('#rollSound')
+  both=snapshot()
+  assert both==dict(beat,sound=both['sound'])
+  assert sum(v!=beat['sound'][k] for k,v in both['sound'].items())==24
+  p.click('#undoSound')
+  assert snapshot()==beat
+  p.click('#undoSteps')
+  assert snapshot()==original
+  assert p.is_visible('.now')
+  if width==1280:
+   def check_wav(raw,oneshot=False):
+    with wave.open(io.BytesIO(raw)) as w:
+     assert (w.getframerate(),w.getsampwidth(),w.getnchannels())==(44100,2,2)
+     samples=w.readframes(w.getnframes())
+     if oneshot:
+      assert not any(samples[-1024:])
+     else:
+      assert w.getnframes()==round(44100*240/original['tempo'])
+     return any(samples)
+   assert check_wav(fetch_file('[data-kind=loop]'))
+   for kind in ['kit','stems']:
+    with zipfile.ZipFile(io.BytesIO(fetch_file('[data-kind='+kind+']'))) as z:
+     assert len(set(z.namelist()))==11 and z.testzip() is None
+     for i,name in enumerate(z.namelist()):
+      assert name.endswith('.wav')
+      assert check_wav(z.read(name),kind=='kit')==(kind=='kit' or bool(original['banks'][0][i]))
+  p.click('#play')
   def knob(label):
    return p.get_by_label(label,exact=True)
   def change(label,value):

@@ -1,4 +1,4 @@
-# TR-66 WEB · 1.1.0
+# TR-66 WEB · 1.2.0
 
 **DATENZWERGS EDELSCHROTT** · [Drum-Machine öffnen](https://dzwerg.github.io/TR-66-WEB/)
 
@@ -22,6 +22,38 @@ Kein Konto, keine Samples. Die Klänge entstehen in Echtzeit im Browser.
 5. **● WAV** beginnt die Aufnahme der internen Summe. Erneut drücken für den
    Download als Stereo-PCM mit 16 Bit. Start und Stop steuern den Sequencer separat.
    Der Speicherbedarf wächst mit der Dauer.
+
+## Würfeln
+
+**RANDOM STEPS** ersetzt die elf Spuren der aktiven Variation. Der Würfel
+kombiniert Grundschläge, Gegenakzente und kurze Percussion-Phrasen in drei
+zufällig gewählten Dichten. Die andere Variation bleibt erhalten.
+
+**RANDOM SOUND** verändert die 24 Klangregler der elf Instrumente. Pegel,
+Panorama, Master und Rhythmus bleiben erhalten. Beide Würfel funktionieren
+während der Wiedergabe. **UNDO** neben dem jeweiligen Würfel stellt den
+Zustand vor dessen letztem Wurf wieder her, einschließlich der Werte, die
+danach in derselben Gruppe bearbeitet wurden. Ergebnisse wie gewohnt mit
+**Speichern** sichern oder als JSON exportieren.
+
+## WAV-Dateien für Sampler
+
+| Taste | Download |
+| --- | --- |
+| EXPORT KIT | ZIP mit elf einzelnen Schlägen und vollständigen Ausklängen |
+| EXPORT LOOP | Eine WAV-Datei mit einem Takt der aktiven Variation |
+| EXPORT STEMS | ZIP mit elf synchronen Einzelspuren desselben Takts |
+
+Alle drei Exporte verwenden Stereo-PCM mit 44,1 kHz und 16 Bit. Es gelten
+die Einstellungen beim Klick einschließlich Pegel, Panorama und Master.
+Bei Pegel null bleibt die betreffende Datei stumm. LOOP und STEMS verwenden
+das angezeigte Tempo auch bei externer Clock. Swing und Accent sind enthalten.
+Für spontane Fills, Live-Spiel und mehrere Takte weiterhin **● WAV** verwenden.
+
+Für MPC, MPC Sample, Ableton Move und OP-1 Field die Archive zuerst entpacken
+und die WAV-Dateien einzeln importieren. Die Nummern entsprechen der
+Pad-Reihenfolge. Geräteabhängige Grenzen für Samplelänge und Import beachten.
+Es entstehen keine gerätespezifischen Projektdateien.
 
 ## Klang einstellen
 

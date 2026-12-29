@@ -94,3 +94,42 @@ for(const {id,min,max,initial} of params){
 assert.deepEqual(normalize(),defaults)
 assert.equal(normalize({'0_Tune':20}),null)
 console.log(params.length,'controls tested, original voices identical')
+
+import {randomSteps,randomSound} from './random.mjs'
+import {bar,shot} from './render.mjs'
+let active=names.map(()=>0)
+const used=new Set(),counts=new Set()
+for(let n=0;n<500;n++){
+ const before=active
+ active=randomSteps(before)
+ assert.notDeepEqual(active,before)
+ assert(active[0]&1)
+ const count=active.reduce((a,x,i)=>{
+  if(x)used.add(i)
+  return a+x.toString(2).split('1').length-1
+ },0)
+ assert(count<40)
+ counts.add(count)
+ const patch=randomSound(defaults)
+ assert.equal(Object.keys(patch).length,24)
+ assert(normalize(patch))
+ for(const id of Object.keys(patch)){
+  assert(!id.endsWith('Pan')&&!id.startsWith('11_'))
+  assert.notEqual(patch[id],defaults[id])
+ }
+}
+assert.equal(used.size,11)
+assert(counts.size>5)
+const state12={...presets[0],bank:0,sound:{...defaults,'10_Decay':300,'10_Pan':100},
+ levels,tempo:137,swing:80,accent:40}
+const cy=new Int16Array(await shot(state12,10).arrayBuffer(),44)
+assert(cy.length>12*44100)
+assert(cy.subarray(-512).every(v=>v===0))
+assert(cy.every((x,i)=>i%2||x===0))
+assert(cy.some(x=>x!==0))
+for(const tempo of [50,137,200]){
+ const loop=bar({...state12,tempo})
+ assert.equal(loop.size,44+4*Math.round(44100*240/tempo))
+}
+assert.deepEqual(await shot(state12,0).arrayBuffer(),await shot({...state12,bank:1,tempo:80},0).arrayBuffer())
+console.log('Randomizers, decay tails, pan and bar lengths OK')

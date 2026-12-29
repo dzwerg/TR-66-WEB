@@ -94,3 +94,27 @@ footer{justify-content:center}
  .strip label{width:19%;font-size:9px}
  .strip:last-child label{width:25%}
 }
+.dice{display:grid;grid-template-columns:auto auto;gap:8px 5px}
+.dice button,#exports button{font-size:11px;padding:0 7px;letter-spacing:.25px}
+.dice button:nth-child(odd){display:flex;align-items:center;gap:7px;--key:#f3be58}
+.dice #rollSound{--key:#95b9ac}
+.dice i{font:24px/1 serif}
+button:disabled{opacity:.55;cursor:default}
+#exports{display:flex;gap:5px}
+#exports button{--key:#d2dfd6}
+@media(max-width:1110px){
+ header{justify-content:center;gap:15px}
+ #knobs{gap:12px}
+ header strong{font-size:10px;letter-spacing:1px}
+ h1{font-size:40px}
+ footer{justify-content:center}
+ #midi{margin-left:0}
+}
+@media(max-width:930px){
+ header>div:first-child{width:100%;text-align:center}
+}
+@media(max-width:630px){
+ header{gap:12px}
+ #knobs{width:100%;justify-content:center;gap:22px}
+ #exports button{font-size:10px;padding:0 5px}
+}

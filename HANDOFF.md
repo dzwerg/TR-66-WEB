@@ -81,3 +81,28 @@ läuft über den Hauptthread und kann bei hoher UI-Last schwanken.
   Altimport und gelernte CCs. Der Desktop-Durchlauf prüft alle 38 Ziele
   bei CC 0 und 127 als Werten. Die Touchpunkte und MIDI-Ports sind simuliert.
   Bei schmalen Fenstern liegen Instrument und Master untereinander.
+
+## Release 1.2.0
+
+- random.mjs erzeugt ein Grundgerüst aus Kick, Snare und Hi-Hat und
+  ergänzt je nach Dichte eine bis drei weitere Stimmen. Der Klangwurf
+  begrenzt Tune auf ±4 Halbtöne, Decay auf 72–145 %, Tone auf 28–72 %,
+  Snap auf 32–72 % und Metal auf 35–68 %. Die vorhandene
+  Ausgangsbegrenzung schützt weiterhin vor digitalem Clipping.
+- Die beiden Undo-Speicher in app.mjs halten nur die zuletzt betroffene
+  Bank bzw. die 24 Klangwerte. Eine neue Rhythmuswahl verwirft den
+  Steps-Speicher, Preset-Laden und Import verwerfen beide.
+- export-worker.mjs verarbeitet eine Kopie des Zustands. render.mjs
+  verwendet die bestehende Engine bei 44100 Hz. One-Shots erhalten einen
+  einzelnen Trigger und 20 ms Nachlauf hinter der Hüllkurvenschwelle.
+  Loop und Stems verwenden 96 Pulse pro Takt und runden die Länge auf
+  den nächsten Stereo-Frame. Ein Takt Vorlauf und 128 Frames Überblendung
+  am Ende verbinden die Taktgrenzen. Leere Spuren bleiben als stille
+  WAVs enthalten. Die Master-Sättigung wirkt bei Stems auf jede Spur
+  einzeln. Ihre Summe kann daher vom Summenexport abweichen.
+- archive.mjs schreibt ZIP ohne Kompression mit CRC-32 und kurzen
+  ASCII-Namen. Keine externen Pakete oder Audioquellen.
+- node test.mjs prüft zusätzlich 500 Würfe, die Grenzen der Klangänderung,
+  lange Ausklänge und Taktlängen. python browser_test.py vergleicht die
+  exportierten Zustände vor und nach beiden Undo-Aktionen und liest die
+  Downloads mit zipfile und wave. Geräteimporte wurden nicht physisch getestet.

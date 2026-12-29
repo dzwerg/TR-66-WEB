@@ -1,6 +1,6 @@
 # Herkunft und Lizenzen
 
-Die eigenen Module engine, patterns, processor, sound, io und app sowie HTML, CSS,
+Die eigenen Module engine, patterns, processor, sound, io, random, render, archive, export-worker und app sowie HTML, CSS,
 Tests und Dokumentation stehen unter MIT. Keine externen Laufzeitpakete,
 Schriftdateien, Bilder, Samples oder ROMs. Die Anwendung lädt nur eigene
 Dateien. Testwerkzeuge sind separat zu installieren und werden nicht verteilt

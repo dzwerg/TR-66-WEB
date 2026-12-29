@@ -1,3 +1,4 @@
+import {randomSteps,randomSound} from './random.mjs'
 import {groups,params,defaults,normalize} from './sound.mjs'
 import {names,notes} from './engine.mjs'
 import {presets} from './patterns.mjs'
@@ -74,7 +75,7 @@ $('rec').onclick=async()=>{
 }
 $('fill').onclick=async()=>{if(await audio()){post({fill:true});on($('fill'),true)}}
 $('variation').onclick=()=>{s.bank^=1;draw()}
-$('clear').onclick=()=>{s.banks=[names.map(()=>0),names.map(()=>0)];s.name='Eigen';draw()}
+$('clear').onclick=()=>{forgetSteps();s.banks=[names.map(()=>0),names.map(()=>0)];s.name='Eigen';draw()}
 let target=null
 const cc=new Map()
 try{
@@ -163,6 +164,7 @@ const knobs=['tempo','swing','accent'].map((key,i)=>{
  return show
 })
 const styles=presets.map((p,i)=>button($('styles'),p.name,()=>{
+ forgetSteps()
  s={...s,...structuredClone(p),bank:0}
  draw()
 }))
@@ -200,6 +202,58 @@ function draw(){
  steps.forEach((b,i)=>on(b,rows()[voice]&(1<<i)))
  sync()
 }
+let lastSteps,lastSound
+function forgetSteps(){
+ lastSteps=null
+ $('undoSteps').disabled=true
+}
+function forgetBoth(){
+ forgetSteps()
+ lastSound=null
+ $('undoSound').disabled=true
+}
+$('rollSteps').onclick=()=>{
+ lastSteps={bank:s.bank,rows:rows().slice()}
+ s.banks[s.bank]=randomSteps(rows())
+ $('undoSteps').disabled=false
+ draw()
+}
+$('undoSteps').onclick=()=>{
+ s.banks[lastSteps.bank]=lastSteps.rows
+ forgetSteps()
+ draw()
+}
+$('rollSound').onclick=()=>{
+ const patch=randomSound(s.sound)
+ lastSound=Object.fromEntries(Object.keys(patch).map(id=>[id,s.sound[id]]))
+ Object.assign(s.sound,patch)
+ $('undoSound').disabled=false
+ draw()
+}
+$('undoSound').onclick=()=>{
+ Object.assign(s.sound,lastSound)
+ lastSound=null
+ $("undoSound").disabled=true
+ draw()
+}
+const exports=document.querySelectorAll('#exports button')
+for(const button of exports)button.onclick=()=>{
+ let worker
+ function finish(result){
+  worker?.terminate()
+  exports.forEach(b=>b.disabled=false)
+  if(result)download(...result)
+  status(result?'Export fertig':'Export fehlgeschlagen')
+ }
+ try{
+  exports.forEach(b=>b.disabled=true)
+  status('Export läuft …')
+  worker=new Worker(new URL('./export-worker.mjs',import.meta.url),{type:'module'})
+  worker.onmessage=e=>finish(e.data)
+  worker.onerror=()=>finish(null)
+  worker.postMessage({kind:button.dataset.kind,state:s})
+ }catch{finish(null)}
+}
 styles[0].click()
 let saved=[],mapping=[...notes]
 try{
@@ -219,7 +273,7 @@ $('save').onclick=()=>{
  saved=next;menu();s.name=name;draw();status('Gespeichert')
 }
 $('saved').onchange=e=>{
- if(e.target.value!=='')s=structuredClone(saved[e.target.value])
+ if(e.target.value!==''){forgetBoth();s=structuredClone(saved[e.target.value])}
  e.target.value='';draw()
 }
 $('export').onclick=()=>download(new Blob([JSON.stringify(s)],{type:'application/json'}),'TR-66.json')
@@ -230,6 +284,7 @@ $('file').onchange=async e=>{
   if(file.size>65536)throw Error()
   const data=JSON.parse(await file.text())
   if(!valid(data))throw Error()
+  forgetBoth()
   s={...data,sound:normalize(data.sound)};draw();status('Importiert')
  }catch{status('Ungültiges Preset')}
  e.target.value=''

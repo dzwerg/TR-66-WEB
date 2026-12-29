@@ -19,3 +19,10 @@ Tests auf physischen Touch- und MIDI-Geräten sowie Langzeitmessungen unter Last
    Parameterdefinitionen verbinden.
 4. DSP und Browser testen, Screenshots prüfen und den geprüften Stand auf
    main und gh-pages veröffentlichen.
+
+## 1.2.0 · WP4 und WP5
+
+- Zwei unabhängige Würfel und je einen Rücknahmeschritt integrieren.
+- Aktuellen Stand im Worker als Kit, Takt oder Einzelspuren rendern.
+- Klangisolation, Dichte, Taktlängen, Ausklang und ZIP-Inhalt prüfen.
+- Screenshots, Browser-Regression und öffentliche Version kontrollieren.
