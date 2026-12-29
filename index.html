@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TR-66 WEB · DATENZWERGS EDELSCHROTT</title>
+<link rel="stylesheet" href="style.css">
+<main>
+<header><div><strong>DATENZWERGS EDELSCHROTT</strong><h1>TR-66 <em>WEB</em></h1></div><div id="knobs"></div>
+<div class="transport"><button id="play">▶︎ Start</button><button id="rec">● WAV</button></div></header>
+<section>
+<div class="bar"><b>01　Rhythmus</b><output id="title"></output><button id="variation">Variation A</button><button id="fill">Fill</button></div>
+<div id="styles"></div>
+<div class="bar"><b>02　Instrumente</b><span>Pad antippen · Pegel ziehen</span></div>
+<div id="pads"></div>
+<div class="bar"><b>03　Sequencer</b><output id="voice"></output><button id="clear">Leeres Pattern</button></div>
+<div id="steps"></div>
+</section>
+<footer><select id="saved" aria-label="Eigene Presets"><option value="">Eigene Presets</option></select><button id="save">Speichern</button><button id="load">Import</button><button id="export">Export</button><input id="file" type="file" accept=".json" hidden>
+<button id="midi">MIDI</button><button id="learn" disabled>Learn</button><select id="clock" aria-label="Clock"><option>Clock intern</option><option>Clock extern</option></select>
+<div id="ports" hidden><select id="input" aria-label="MIDI In"></select> <select id="output" aria-label="MIDI Out"></select></div>
+<span id="status" role="status"></span></footer>
+</main>
+<script type="module" src="app.mjs"></script>
+</html>
