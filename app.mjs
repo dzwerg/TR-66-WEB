@@ -1,3 +1,4 @@
+import {groups,params,defaults,normalize} from './sound.mjs'
 import {names,notes} from './engine.mjs'
 import {presets} from './patterns.mjs'
 import {valid,wav} from './io.mjs'
@@ -11,7 +12,7 @@ function button(parent,label,fn){
  parent.append(b)
  return b
 }
-let s={tempo:108,swing:0,accent:40,levels:names.map(()=>.8),bank:0}
+let s={sound:{...defaults},tempo:108,swing:0,accent:40,levels:names.map(()=>.8),bank:0}
 let voice=0,ctx,ready,node,running=false,recording=false,parts=[],access,learning=false
 const external=()=>$('clock').selectedIndex===1
 const rows=()=>s.banks[s.bank]
@@ -45,7 +46,7 @@ async function audio(){
   if(!ready){
    ctx=new AudioContext()
    ready=ctx.audioWorklet.addModule('./processor.mjs').then(()=>{
-    node=new AudioWorkletNode(ctx,'tr66',{outputChannelCount:[1]})
+    node=new AudioWorkletNode(ctx,'tr66',{outputChannelCount:[2]})
     node.port.onmessage=message
     node.connect(ctx.destination);sync()
    })
@@ -74,6 +75,78 @@ $('rec').onclick=async()=>{
 $('fill').onclick=async()=>{if(await audio()){post({fill:true});on($('fill'),true)}}
 $('variation').onclick=()=>{s.bank^=1;draw()}
 $('clear').onclick=()=>{s.banks=[names.map(()=>0),names.map(()=>0)];s.name='Eigen';draw()}
+let target=null
+const cc=new Map()
+try{
+ for(const [key,id] of JSON.parse(localStorage.tr66cc||'[]')){
+  const p=params.find(p=>p.id===id)
+  if(p)cc.set(key,p)
+ }
+}catch{}
+function learnTarget(p){
+ target=p
+ status(p.name+' · MIDI-Controller bewegen')
+}
+function resetKnob(el,value){
+ el.value=value
+ el.oninput()
+}
+function drag(el,min,max,initial,p){
+ let tap=0
+ el.ondblclick=()=>{if(!learning)resetKnob(el,initial)}
+ el.onpointerdown=e=>{
+  if(e.button!==0)return
+  e.preventDefault()
+  el.focus({preventScroll:true})
+  if(p&&learning){learnTarget(p);return}
+  el.setPointerCapture(e.pointerId)
+  const start=+el.value,y=e.clientY
+  let moved=false
+  el.onpointermove=m=>{
+   if(!el.hasPointerCapture(m.pointerId))return
+   if(Math.abs(y-m.clientY)>2)moved=true
+   if(!moved)return
+   el.value=Math.round(start+(y-m.clientY)*(p?(max-min)/150:1))
+   el.oninput()
+  }
+  el.onpointerup=m=>{
+   if(moved){tap=0;return}
+   if(m.pointerType==='touch'){
+    if(tap&&m.timeStamp-tap<350){resetKnob(el,initial);tap=0}
+    else tap=m.timeStamp
+   }
+  }
+ }
+}
+const editors=groups.map((group,i)=>{
+ const box=document.createElement('div')
+ box.className='strip'
+ const title=document.createElement('b')
+ title.textContent=names[i]??'Master'
+ box.append(title)
+ $('editor').append(box)
+ const shows=group.map(p=>{
+  const label=document.createElement('label')
+  label.innerHTML=p.label+'<input type="range"><strong></strong>'
+  const el=label.querySelector('input')
+  el.min=p.min;el.max=p.max
+  el.setAttribute('aria-label',p.name)
+  const show=()=>{
+   const v=s.sound[p.id]
+   el.value=v
+   el.style.setProperty('--angle',(-135+270*(v-p.min)/(p.max-p.min))+'deg')
+   label.lastChild.textContent=p.label==='Pan'?(v===0?'Mitte':(v<0?'L ':'R ')+Math.abs(v)+'%'):v+p.unit
+  }
+  el.oninput=()=>{s.sound[p.id]=+el.value;show();sync()}
+  drag(el,p.min,p.max,p.initial,p)
+  box.append(label)
+  return show
+ })
+ return ()=>{
+  box.hidden=i!==voice&&i!==names.length
+  if(!box.hidden)shows.forEach(f=>f())
+ }
+})
 const knobs=['tempo','swing','accent'].map((key,i)=>{
  const min=i?0:50,max=i?100:200
  const label=document.createElement('label')
@@ -86,16 +159,7 @@ const knobs=['tempo','swing','accent'].map((key,i)=>{
   label.lastChild.textContent=s[key]+(i?'%':' BPM')
  }
  el.oninput=()=>{s[key]=+el.value;show();sync()}
- el.onpointerdown=e=>{
-  e.preventDefault()
-  el.setPointerCapture(e.pointerId)
-  const start=s[key],y=e.clientY
-  el.onpointermove=m=>{
-   if(el.hasPointerCapture(m.pointerId)){
-    el.value=start+y-m.clientY;el.oninput()
-   }
-  }
- }
+ drag(el,min,max,[108,0,40][i])
  return show
 })
 const styles=presets.map((p,i)=>button($('styles'),p.name,()=>{
@@ -104,7 +168,7 @@ const styles=presets.map((p,i)=>button($('styles'),p.name,()=>{
 }))
 async function pad(i){
  voice=i;draw()
- if(learning){status(names[i]+' · MIDI-Note spielen');return}
+ if(learning){target=null;status(names[i]+' · MIDI-Note spielen');return}
  if(await audio()){post({hit:[i,1]});note(i,1)}
 }
 const pads=names.map((name,i)=>{
@@ -129,6 +193,7 @@ function draw(){
  $('voice').textContent=names[voice]
  $('variation').textContent='Variation '+(s.bank?'B':'A')
  on($('variation'),s.bank)
+ editors.forEach(f=>f())
  knobs.forEach(f=>f())
  styles.forEach((b,i)=>on(b,s.name===presets[i].name))
  pads.forEach(({b,volume},i)=>{on(b,i===voice);volume.value=s.levels[i]*100})
@@ -138,7 +203,7 @@ function draw(){
 styles[0].click()
 let saved=[],mapping=[...notes]
 try{
- saved=JSON.parse(localStorage.tr66||'[]').filter(valid)
+ saved=JSON.parse(localStorage.tr66||'[]').filter(valid).map(p=>({...p,sound:normalize(p.sound)}))
  mapping=JSON.parse(localStorage.tr66notes||'null')||mapping
 }catch{}
 function menu(){
@@ -165,7 +230,7 @@ $('file').onchange=async e=>{
   if(file.size>65536)throw Error()
   const data=JSON.parse(await file.text())
   if(!valid(data))throw Error()
-  s=data;draw();status('Importiert')
+  s={...data,sound:normalize(data.sound)};draw();status('Importiert')
  }catch{status('Ungültiges Preset')}
  e.target.value=''
 }
@@ -174,6 +239,25 @@ function receive({data:[cmd,key,v]}){
   if(cmd===248)return post({clock:true})
   if([250,251,252].includes(cmd))return run(cmd!==252,cmd===251)
  }
+ if((cmd&240)===176){
+  const keyId=(cmd&15)*128+key
+  if(learning){
+   if(!target)return
+   for(const [k,p] of cc)if(p===target)cc.delete(k)
+   cc.set(keyId,target)
+   const name=target.name
+   $('learn').click()
+   status(name+' · CC '+key)
+   try{localStorage.tr66cc=JSON.stringify([...cc].map(([k,p])=>[k,p.id]))}catch{}
+  }
+  const p=cc.get(keyId)
+  if(p){
+   s.sound[p.id]=Math.round(p.min+v*(p.max-p.min)/127)
+   editors.forEach(f=>f());sync()
+  }
+  return
+ }
+ if(learning&&target)return
  if((cmd&240)!==144||!v)return
  if(learning){
   const old=mapping.indexOf(key)
@@ -200,8 +284,8 @@ $('input').onchange=()=>{
 }
 $('clock').onchange=()=>{if(running)run(false);sync()}
 $('learn').onclick=()=>{
- learning=!learning;on($('learn'),learning)
- status(learning?'Pad wählen und MIDI-Note spielen':'')
+ target=null;learning=!learning;on($('learn'),learning)
+ status(learning?'Pad + Note oder Klangregler + MIDI-CC':'')
 }
 $('midi').onclick=async()=>{
  if(!await audio())return

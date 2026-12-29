@@ -1,4 +1,4 @@
-# TR-66 WEB
+# TR-66 WEB · 1.1.0
 
 **DATENZWERGS EDELSCHROTT** · [Drum-Machine öffnen](https://dzwerg.github.io/TR-66-WEB/)
 
@@ -18,12 +18,43 @@ Kein Konto, keine Samples. Die Klänge entstehen in Echtzeit im Browser.
    **Leeres Pattern** leert A und B. Vor einem Rhythmuswechsel Änderungen speichern.
 4. **Speichern** legt das Preset lokal im Browser ab. Derselbe Name überschreibt
    den früheren Eintrag. **Export** und **Import** übertragen beide Variationen,
-   Tempo, Swing, Accent und Pegel als JSON.
+   Tempo, Swing, Accent, Pegel und alle Klangwerte als JSON.
 5. **● WAV** beginnt die Aufnahme der internen Summe. Erneut drücken für den
-   Download als Mono-PCM mit 16 Bit. Start und Stop steuern den Sequencer separat.
+   Download als Stereo-PCM mit 16 Bit. Start und Stop steuern den Sequencer separat.
    Der Speicherbedarf wächst mit der Dauer.
 
+## Klang einstellen
+
+Ein Pad wählen. Die linke Reglergruppe zeigt den Instrumentennamen und
+die passenden Parameter. Die Master-Gruppe wirkt auf beide Ausgangskanäle.
+Zum Ändern senkrecht ziehen oder die Pfeiltasten verwenden. Doppelklick
+oder zweimal kurz antippen stellt den jeweiligen Standardwert wieder her.
+
+| Regler | Wirkung |
+| --- | --- |
+| Tune | Stimmung in Halbtönen (st), von −12 bis +12 |
+| Decay | Abklingzeit relativ zum Original, 25 bis 300 % |
+| Kick Tone | Stärke des zweiten Schwingungsanteils |
+| Snare Snap | Rauschanteil der Snare |
+| Metal | Metallischer Tonanteil von Hi-Hat und Cymbal |
+| Maracas Tone | Färbung des Rauschens |
+| Pan | Links, Mitte oder rechts je Instrument |
+| Master Volume | Ausgangspegel, 100 % entspricht dem bisherigen Pegel |
+| Master Tone | Gewichtung von Tiefen und Höhen um 900 Hz |
+| Master Overdrive | Sättigung der Stereosumme |
+
+Bei mittigem Panorama und neutralen Einstellungen sind beide Kanäle identisch.
+Die 32 Rhythmustasten wechseln nur das Muster und erhalten den eingestellten
+Klang. Eigene Presets speichern den kompletten Klang. Beim Laden älterer
+Presets werden fehlende Werte auf die ursprünglichen Einstellungen gesetzt.
+
 ## MIDI
+
+Für Klangregler **Learn** aktivieren, den Regler berühren und einen MIDI-Controller
+bewegen. Die Zuordnung gilt für die CC-Nummer und den MIDI-Kanal des Controllers
+und bleibt im Browser gespeichert. Sie steuert auch ein gerade ausgeblendetes
+Instrument. Erneutes Lernen ersetzt die frühere Zuordnung.
+
 
 In einem Browser mit Web MIDI über HTTPS oder localhost **MIDI** drücken,
 Zugriff erlauben und Ports auswählen. **Learn** drücken, ein Pad und anschließend

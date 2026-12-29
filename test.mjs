@@ -50,7 +50,7 @@ const machine=new Processor()
 const send=data=>machine.port.onmessage({data})
 const state={rows:presets[0].banks[0],tempo:120,levels,accent:40,swing:50}
 send({state,run:true})
-const block=[[new Float32Array(128)]]
+const block=[[new Float32Array(128),new Float32Array(128)]]
 for(let i=0;i<750;i++)machine.process([],block)
 assert.equal(events.filter(x=>x.clock).length,96)
 assert.deepEqual(events.flatMap((m,i)=>m.k>=0?[i]:[]),Array.from({length:16},(_,i)=>6*i+2*(i%2)))
@@ -59,3 +59,38 @@ send({state:{...state,external:true},run:true})
 for(let i=0;i<96;i++)send({clock:true})
 assert.equal(events.filter(x=>x.k>=0).length,16)
 assert(!events.some(x=>x.clock))
+
+// Compare both channels with the original pre-stereo implementation from Git.
+import {execFileSync} from 'node:child_process'
+import {params,defaults,normalize} from './sound.mjs'
+const source=execFileSync('git',['show','dec3328:engine.mjs'])
+const old=await import('data:text/javascript;base64,'+source.toString('base64'))
+for(const rate of [44100,48000]){
+ for(let i=0;i<names.length;i++){
+  const ref=new old.Kit(rate),current=new Kit(rate)
+  current.configure(defaults)
+  ref.hit(i);current.hit(i)
+  for(let n=0;n<3*rate;n++){
+   const mono=ref.sample(levels)
+   assert.equal(current.sample(levels),mono)
+   assert.equal(current.right,mono)
+  }
+ }
+}
+for(const {id,min,max,initial} of params){
+ const index=Number(id.split('_')[0])
+ for(const value of [min,max]){
+  if(value===initial)continue
+  const a=new Kit(48000),b=new Kit(48000)
+  b.configure({...defaults,[id]:value})
+  a.hit(index%11);b.hit(index%11)
+  let diff=0
+  for(let n=0;n<24000;n++){
+   diff+=Math.abs(a.sample(levels)-b.sample(levels))+Math.abs(a.right-b.right)
+  }
+  assert(diff>.1,id+' '+value+' '+diff)
+ }
+}
+assert.deepEqual(normalize(),defaults)
+assert.equal(normalize({'0_Tune':20}),null)
+console.log(params.length,'controls tested, original voices identical')

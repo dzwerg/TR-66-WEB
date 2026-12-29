@@ -9,3 +9,13 @@
 Die Webversion läuft auf GitHub Pages. Ergebnisse und offene Prüfungen
 stehen in [HANDOFF.md](HANDOFF.md). Ausstehend sind der TR-66-Schaltplanabgleich,
 Tests auf physischen Touch- und MIDI-Geräten sowie Langzeitmessungen unter Last.
+
+## 1.1.0 · Klangbearbeitung
+
+1. Originalstimmen aus dec3328 mit neutralem Stereo-Rendering vergleichen.
+2. Pro Pad Klang und Panorama, auf der Summe Lautstärke, Tone und Overdrive
+   ergänzen. Stereo-PCM aus dem Ausgangssignal aufnehmen.
+3. Drehregler, MIDI-CC-Lernen und Presetmigration über gemeinsame
+   Parameterdefinitionen verbinden.
+4. DSP und Browser testen, Screenshots prüfen und den geprüften Stand auf
+   main und gh-pages veröffentlichen.

@@ -5,7 +5,7 @@ class Machine extends AudioWorkletProcessor{
   this.kit=new Kit(sampleRate)
   this.tick=this.left=0
   this.port.onmessage=({data:m})=>{
-   if(m.state)this.state=m.state
+   if(m.state){this.state=m.state;this.kit.configure(m.state.sound)}
    if(m.hit)this.kit.hit(...m.hit)
    if(m.fill)this.fill=true
    if(m.run!==undefined){
@@ -35,15 +35,17 @@ class Machine extends AudioWorkletProcessor{
  }
  process(_,outputs){
   if(!this.state)return true
-  const out=outputs[0][0]
+  const [out,right]=outputs[0]
   for(let n=0;n<out.length;n++){
    if(this.running&&!this.state.external&&this.left--<=0){
     this.pulse()
     this.left+=sampleRate*2.5/this.state.tempo
    }
    out[n]=this.kit.sample(this.state.levels)
+   right[n]=this.kit.right
    if(this.buffer){
     this.buffer[this.pos++]=Math.round(out[n]*32767)
+    this.buffer[this.pos++]=Math.round(right[n]*32767)
     if(this.pos===4096){
      this.port.postMessage({pcm:this.buffer},[this.buffer.buffer])
      this.buffer=new Int16Array(4096);this.pos=0

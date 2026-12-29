@@ -11,6 +11,26 @@ with sync_playwright() as pw:
   p.wait_for_selector('#steps button')
   p.screenshot(path=f'/tmp/tr{width}.png',full_page=True)
   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  def knob(label):
+   return p.get_by_label(label,exact=True)
+  def change(label,value):
+   el=knob(label)
+   el.fill(str(value))
+   assert int(el.input_value())==value
+  p.click('#pads div:nth-child(2) button')
+  assert knob('Snare Snap').is_visible() and not knob('Kick Tone').is_visible()
+  change('Snare Snap',81)
+  p.click('#pads button')
+  change('Kick Tune',9)
+  knob('Kick Tune').dblclick()
+  assert knob('Kick Tune').input_value()=='0'
+  knob('Kick Pan').scroll_into_view_if_needed()
+  box=knob('Kick Pan').bounding_box()
+  touch=p.context.new_cdp_session(p)
+  for event,dy in [('touchStart',0),('touchMove',75),('touchEnd',None)]:
+   touch.send('Input.dispatchTouchEvent',dict(type=event,touchPoints=[] if dy is None else [dict(x=box['x']+20,y=box['y']+20+dy)]))
+  p.wait_for_function("document.querySelector('[aria-label=\"Kick Pan\"]').value==='-100'")
+  change('Master Overdrive',25)
   p.click('#rec')
   p.click('#play')
   p.wait_for_selector('.now')
@@ -19,7 +39,9 @@ with sync_playwright() as pw:
   p.click('#play')
   with p.expect_download() as file:p.click('#rec')
   with wave.open(str(file.value.path())) as w:
-   assert w.getnframes()>w.getframerate() and any(w.readframes(w.getnframes()))
+   assert w.getnchannels()==2 and w.getsampwidth()==2 and w.getnframes()>w.getframerate()
+   pcm=memoryview(w.readframes(w.getnframes())).cast("h")
+   assert any(pcm[::2]) and any(pcm[1::2]) and pcm[::2]!=pcm[1::2]
   p.click('#clear')
   c=p.context.new_cdp_session(p)
   points=[]
@@ -64,6 +86,38 @@ with sync_playwright() as pw:
   p.wait_for_selector('.now')
   p.evaluate('device.onmidimessage({data:[252]})')
   p.wait_for_selector('#play[aria-pressed=false]')
+  assert knob('Kick Pan').input_value()=='-100'
+  p.click('#pads div:nth-child(2) button')
+  assert knob('Snare Snap').input_value()=='81'
+  assert knob('Master Overdrive').input_value()=='25'
+  p.click('#learn')
+  knob('Master Tone').click()
+  p.evaluate('device.onmidimessage({data:[176,74,127]})')
+  assert knob('Master Tone').input_value()=='100'
+  p.evaluate('device.onmidimessage({data:[176,74,0]})')
+  assert knob('Master Tone').input_value()=='0'
+  import json
+  p.click('#pads button')
+  old=json.loads(f.value.path().read_text())
+  assert len(old.pop('sound'))==38
+  p.set_input_files('#file',dict(name='old.json',mimeType='application/json',buffer=json.dumps(old).encode()))
+  p.wait_for_function("document.querySelector('[aria-label=\"Kick Pan\"]').value==='0'")
+  assert knob('Master Tone').input_value()=='50'
+  p.click('#pads div:nth-child(2) button')
+  assert knob('Snare Snap').input_value()=='50'
+  if width==1280:
+   count=0
+   for i in range(11):
+    p.locator('#pads button').nth(i).click()
+    selector='.strip:visible input' if i==0 else '.strip:visible:not(:last-child) input'
+    for el in p.locator(selector).all():
+     p.click('#learn')
+     el.click()
+     for val,attr in [(127,'max'),(0,'min')]:
+      p.evaluate('m=>device.onmidimessage({data:m})',[176,count,val])
+      assert el.input_value()==el.get_attribute(attr)
+     count+=1
+   assert count==38
   assert not errors,errors
   print(width,'OK',flush=True)
   p.close()

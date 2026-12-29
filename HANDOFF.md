@@ -58,3 +58,26 @@ läuft über den Hauptthread und kann bei hoher UI-Last schwanken.
   und öffentliche Wiedergabe prüfen. Die Live-Seite startete und stoppte in
   Chrome. Die automatisierte Live-Suite scheiterte am Zertifikatsvertrauen
   ihres separaten Chromium-Prozesses. Die vollständige Suite lief lokal.
+
+## Release 1.1.0
+
+- sound.mjs beschreibt die 38 Regler. Die IDs im Presetfeld `sound` verwenden
+  den stabilen Spurindex 0–10 bzw. 11 für Master und den Parameternamen.
+  Fehlende Werte werden sowohl beim lokalen Laden als auch beim Dateiimport
+  ergänzt. Werte außerhalb des Bereichs werden zurückgewiesen. MIDI-CCs liegen
+  separat unter `tr66cc`. Die 32 Factory-Patterns sind unverändert.
+- Kit.configure berechnet Frequenzen und Hüllkurven bei Änderungen.
+  Kit.sample gibt links zurück und legt rechts in Kit.right ab. Lineares
+  Panorama dämpft jeweils den gegenüberliegenden Kanal. Der Master trennt
+  tiefe und hohe Anteile mit einem Einpol bei 900 Hz, erhöht bei Overdrive
+  den Eingang der tanh-Kennlinie und regelt danach die Lautstärke.
+  Das Worklet zeichnet die beiden Ausgänge abwechselnd als L/R in PCM16 auf.
+- Für `node test.mjs` ist die Git-Historie bis dec3328 erforderlich. Der
+  Vergleich rendert pro Stimme und Samplerate drei Sekunden. Beide Kanäle
+  stimmen bei neutraler Einstellung exakt mit der alten Mono-Ausgabe überein.
+  Jede nicht neutrale Reglergrenze erzeugt eine messbare Signaländerung.
+- Die lokale Chromium-Suite prüft zusätzlich Klangreglerwechsel, Doppelklick,
+  Touch-Drag, Stereo-WAV mit verschiedenen Kanälen, gespeicherte Klangwerte,
+  Altimport und gelernte CCs. Der Desktop-Durchlauf prüft alle 38 Ziele
+  bei CC 0 und 127 als Werten. Die Touchpunkte und MIDI-Ports sind simuliert.
+  Bei schmalen Fenstern liegen Instrument und Master untereinander.

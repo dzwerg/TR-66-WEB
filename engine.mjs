@@ -11,14 +11,38 @@ export class Kit {
  constructor(rate){
   this.rate=rate
   this.seed=78
-  this.voices=specs.map(([f,g,t,n,level,bend])=>({
-   f:f*2*Math.PI/rate,g:g*2*Math.PI/rate,d:Math.exp(-1000/(rate*t)),
-   n,level,bend,e:0,a:0,b:0,p:0,last:0
+  this.voices=specs.map(([,,,,level,bend])=>({
+   level,bend,e:0,a:0,b:0,p:0,last:0
   }))
   this.drop=Math.exp(-110/rate)
   this.attack=Math.exp(-2400/rate)
   this.filter=1-Math.exp(-44000/rate)
   this.low=0
+  this.bassL=this.bassR=0
+  this.crossover=1-Math.exp(-2*Math.PI*900/rate)
+  this.configure()
+ }
+ configure(sound={}){
+  this.voices.forEach((x,i)=>{
+   const [f,g,t,n]=specs[i]
+   const get=(key,base)=>sound[i+'_'+key]??base
+   const ratio=2**(get('Tune',0)/12)
+   x.f=f*2*Math.PI/this.rate*ratio
+   x.g=g*2*Math.PI/this.rate*ratio
+   x.d=Math.exp(-1000/(this.rate*t*(get('Decay',100)/100)))
+   const snap=(get('Snap',50)-50)/50
+   const metal=(get('Metal',50)-50)/50
+   x.n=n+snap*.32-metal*(metal>0?.56:.1)
+   const tone=(get('Tone',50)-50)/50
+   x.harmonics=i===0?1+tone*.95:1
+   x.color=i===7?tone:0
+   const pan=get('Pan',0)/100
+   x.left=1-Math.max(0,pan)
+   x.right=1+Math.min(0,pan)
+  })
+  this.gain=.95*((sound['11_Volume']??100)/100)
+  this.tilt=((sound['11_Tone']??50)-50)/50
+  this.drive=.59*(1+(sound['11_Overdrive']??0)*.06)
  }
  hit(i,v=1){
   const x=this.voices[i]
@@ -26,7 +50,7 @@ export class Kit {
   x.p=x.rise=1
  }
  sample(levels){
-  let sum=0
+  let l=0,r=0
   this.seed=(Math.imul(this.seed,1664525)+1013904223)|0
   const noise=this.seed/2147483648
   const air=noise-this.low
@@ -36,16 +60,25 @@ export class Kit {
    if(x.e<.00005)continue
    x.a+=x.f*(1+x.bend*x.p)
    x.b+=x.g
-   const body=Math.sin(x.a)+Math.sin(x.b)*(i===8?.83:.44*x.p+.14)
-   const hiss=i===1?noise*.74+air*.38:air
+   const body=Math.sin(x.a)+Math.sin(x.b)*(i===8?.83:.44*x.p+.14)*x.harmonics
+   const hiss=i===1?noise*.74+air*.38:air-x.color*this.low*.7
    const y=((1-x.n)*body+x.n*hiss)*x.e*(1-x.rise)
    x.last+=(y-x.last)*this.filter
-   sum+=x.last*levels[i]
+   const v=x.last*levels[i]
+   l+=v*x.left
+   r+=v*x.right
    x.e*=x.d
    x.p*=this.drop
    x.rise*=i===7?this.drop:this.attack
   }
-  return .95*Math.tanh(sum*.59)
+  this.bassL+=(l-this.bassL)*this.crossover
+  this.bassR+=(r-this.bassR)*this.crossover
+  if(this.tilt){
+   l+=this.tilt*(l-2*this.bassL)*.8
+   r+=this.tilt*(r-2*this.bassR)*.8
+  }
+  this.right=this.gain*Math.tanh(r*this.drive)
+  return this.gain*Math.tanh(l*this.drive)
  }
 }
 // One quarter consists of 24 MIDI pulses. Delay odd steps only.
