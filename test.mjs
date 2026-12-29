@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict'
+import {Kit,names,stepAt,velocity} from './engine.mjs'
+import {presets} from './patterns.mjs'
+import {valid} from './io.mjs'
+const levels=names.map(()=>1)
+assert.equal(new Set(presets.flatMap(p=>p.banks.map(String))).size,64)
+for(const rate of [44100,48000]){
+ const kit=new Kit(rate)
+ for(const [i,name] of names.entries()){
+  const single=new Kit(rate)
+  single.hit(i)
+  let peak=0
+  for(let n=0;n<3*rate;n++)peak=Math.max(peak,Math.abs(single.sample(levels)))
+  assert(peak>.03&&peak<.96&&single.sample(levels)===0,name)
+  if(rate===48000)console.log(name,peak.toFixed(3))
+ }
+ let max=0
+ const start=performance.now()
+ for(const preset of presets)for(const rows of preset.banks){
+  const s={...preset,rows,levels,bank:0,tempo:120,swing:50,accent:40}
+  assert(valid(s))
+  let energy=0
+  for(let t=0;t<96;t++){
+   const k=stepAt(t,s.swing)
+   if(k>=0)for(let i=0;i<11;i++){
+    const v=velocity(s,i,k,false)
+    if(v)kit.hit(i,v)
+   }
+   for(let j=Math.round(t*rate/48);j<Math.round((t+1)*rate/48);j++){
+    const x=kit.sample(levels)
+    energy+=x*x
+    max=Math.max(max,Math.abs(x))
+   }
+  }
+  assert(energy>1)
+ }
+ console.log(rate,'128s audio, ms',Math.round(performance.now()-start),'peak',max)
+ assert(max<.96)
+ for(let i=0;i<11;i++)kit.hit(i)
+ assert(kit.voices.every(x=>x.e>0))
+ for(let i=0;i<rate;i++)assert(Math.abs(kit.sample(levels))<.96)
+}
+let Processor
+globalThis.sampleRate=48000
+globalThis.AudioWorkletProcessor=class{port={postMessage:m=>events.push(m)}}
+globalThis.registerProcessor=(_,C)=>Processor=C
+const events=[]
+await import('./processor.mjs')
+const machine=new Processor()
+const send=data=>machine.port.onmessage({data})
+const state={rows:presets[0].banks[0],tempo:120,levels,accent:40,swing:50}
+send({state,run:true})
+const block=[[new Float32Array(128)]]
+for(let i=0;i<750;i++)machine.process([],block)
+assert.equal(events.filter(x=>x.clock).length,96)
+assert.deepEqual(events.flatMap((m,i)=>m.k>=0?[i]:[]),Array.from({length:16},(_,i)=>6*i+2*(i%2)))
+events.length=0
+send({state:{...state,external:true},run:true})
+for(let i=0;i<96;i++)send({clock:true})
+assert.equal(events.filter(x=>x.k>=0).length,16)
+assert(!events.some(x=>x.clock))

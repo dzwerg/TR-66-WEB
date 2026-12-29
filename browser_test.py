@@ -35,6 +35,35 @@ with sync_playwright() as pw:
   p.click('#clear')
   p.set_input_files('#file',f.value.path())
   p.wait_for_selector('#steps [aria-pressed=true]')
+  p.on('dialog',lambda dialog:dialog.accept('Saved'))
+  p.click('#save')
+  p.reload()
+  p.select_option('#saved','0')
+  assert p.locator('#steps [aria-pressed=true]').count()==2
+  p.evaluate("""() => {
+   window.sent=[]
+   window.device={id:'in',name:'test input'}
+   const out={id:'out',name:'test output',state:'connected',send:m=>sent.push(m)}
+   navigator.requestMIDIAccess=async()=>({inputs:new Map([['in',device]]),outputs:new Map([['out',out]])})
+  }""")
+  p.click('#midi')
+  p.select_option('#input','in')
+  p.select_option('#output','out')
+  p.click('#learn')
+  p.click('#pads button')
+  p.evaluate('device.onmidimessage({data:[144,22,110]})')
+  assert 'Note 22' in p.inner_text('#status')
+  p.click('#play')
+  p.wait_for_selector('.now')
+  p.click('#play')
+  assert p.evaluate('[250,248,153,137,252].every(x=>sent.some(m=>m[0]===x))')
+  p.select_option('#clock',index=1)
+  p.evaluate('device.onmidimessage({data:[250]})')
+  p.wait_for_selector('#play[aria-pressed=true]')
+  p.evaluate('device.onmidimessage({data:[248]})')
+  p.wait_for_selector('.now')
+  p.evaluate('device.onmidimessage({data:[252]})')
+  p.wait_for_selector('#play[aria-pressed=false]')
   assert not errors,errors
   print(width,'OK',flush=True)
   p.close()
