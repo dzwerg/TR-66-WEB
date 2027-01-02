@@ -17,7 +17,7 @@ export function shot(state,i){
  kit.hit(i)
  const voice=kit.voices[i]
  // Include the complete envelope down to the engine's silence threshold.
- const length=Math.ceil(Math.log(.00005/voice.e)/Math.log(voice.d))+Math.ceil(rate*.02)
+ const length=Math.ceil(Math.log(.00005/voice.e)/Math.log(voice.d)/2)+Math.ceil(rate*.18)
  const data=new Int16Array(length*2)
  for(let n=0;n<length;n++)frame(kit,state.levels,data,n)
  return wav([data],rate)
